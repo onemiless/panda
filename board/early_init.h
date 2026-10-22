@@ -63,3 +63,27 @@ void early_initialization(void) {
     jump_to_bootloader();
   }
 }
+
+// we might hit NMI / HardFault close to brown-out.
+// we don't want to infinitely loop, so let's set a logging cookie and reset.
+#define NMI_COOKIE 0x4E4D4921U
+#define HARDFAULT_COOKIE 0x48464C54U
+extern uint32_t fault_cookie;
+
+void NMI_Handler(void) {
+  fault_cookie = NMI_COOKIE;
+  NVIC_SystemReset();
+}
+
+void HardFault_Handler(void) {
+#ifdef STM32F4
+  uint32_t sp_val = 0U;
+  __asm__ volatile ("mrs %0, msp" : "=r" (sp_val));
+  uint32_t *sp = (uint32_t *)sp_val;
+  DBG_FAULT_PC = sp[6];
+  DBG_FAULT_LR = sp[5];
+  DBG_FAULT_MARK = 0xFA17DEADU;
+#endif
+  fault_cookie = HARDFAULT_COOKIE;
+  NVIC_SystemReset();
+}

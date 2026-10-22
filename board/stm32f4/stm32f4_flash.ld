@@ -37,7 +37,9 @@ enter_bootloader_mode = 0x2001FFFC;
 /* STM32F413 has 320K contiguous SRAM (0x20000000-0x2004FFFF). The stack must
    sit ABOVE .bss (which grows past 0x2001FFFC with FD-sized CANPacket_t), so
    put it at the top of SRAM instead of the original 128K mark. */
-_estack = 0x2004FFFC;    /* end of 320K RAM */
+/* Keep the reset cookie outside .bss and above the descending stack. */
+fault_cookie = 0x2004FFFC;
+_estack = 0x2004FFF8;    /* end of 320K RAM, below the reset cookie */
 _app_start = 0x08004000; /* Reserve Sector 0(16K) for bootloader */
 
 /* Generate a link error if heap and stack don't fit into RAM */
