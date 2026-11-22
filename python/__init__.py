@@ -677,6 +677,19 @@ class Panda:
   def set_alternative_experience(self, alternative_experience):
     self._handle.controlWrite(Panda.REQUEST_OUT, 0xdf, int(alternative_experience), 0, b'')
 
+  def clear_dynamic_tx_whitelist(self):
+    resp = self._handle.controlRead(Panda.REQUEST_IN, 0xe9, 0, 0, 1)
+    return resp[0] if len(resp) >= 1 else None
+
+  def add_dynamic_tx_whitelist(self, bus, addr, length, require_engaged=False, min_interval_ms=0):
+    # firmware enforces the full policy; only reject values that would alias into other packed fields
+    if not (0 <= bus <= 0x3 and 0 <= addr <= 0x7FF and 0 <= length <= 0xF and 0 <= min_interval_ms <= 0xFFF):
+      raise ValueError("dynamic TX whitelist field out of range")
+    param1 = int(addr) | (int(bus) << 11) | (int(bool(require_engaged)) << 13)
+    param2 = int(length) | (int(min_interval_ms) << 4)
+    resp = self._handle.controlRead(Panda.REQUEST_IN, 0xea, param1, param2, 1)
+    return resp[0] if len(resp) >= 1 else None
+
   def set_power_save(self, power_save_enabled=0):
     self._handle.controlWrite(Panda.REQUEST_OUT, 0xe7, int(power_save_enabled), 0, b'')
 

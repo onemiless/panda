@@ -271,6 +271,16 @@ int comms_control_handler(ControlPacket_t *req, uint8_t *resp) {
     case 0xe8:
       bus_config[req->param1].canfd_auto = req->param2 > 0U;
       break;
+    // **** 0xe9: clear Tesla dynamic TX whitelist (non-car safety modes only)
+    case 0xe9:
+      resp[0] = safety_clear_dynamic_tx_whitelist();
+      resp_len = 1U;
+      break;
+    // **** 0xea: add one Tesla dynamic TX whitelist rule (non-car safety modes only)
+    case 0xea:
+      resp[0] = safety_add_dynamic_tx_whitelist(req->param1, req->param2);
+      resp_len = 1U;
+      break;
     // **** 0xf1: Clear CAN ring buffer.
     case 0xf1:
       if (req->param1 == 0xFFFFU) {

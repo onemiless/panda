@@ -45,6 +45,11 @@ void set_safety_mode(uint16_t mode, uint16_t param) {
   safety_tx_blocked = 0;
   safety_rx_invalid = 0;
 
+  // drop uploaded dynamic TX rules whenever we leave car safety; SAFETY_TESLA keeps the freshly uploaded set
+  if (!is_car_safety_mode(mode_copy)) {
+    (void)safety_clear_dynamic_tx_whitelist();
+  }
+
   switch (mode_copy) {
     case SAFETY_SILENT:
       set_intercept_relay(false, false);
@@ -222,6 +227,8 @@ static void tick_handler(void) {
 
           if (current_safety_mode != SAFETY_SILENT) {
             set_safety_mode(SAFETY_SILENT, 0U);
+          } else {
+            (void)safety_clear_dynamic_tx_whitelist();
           }
 
           if (!power_save_enabled) {
